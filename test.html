@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Schocken – Regeltest</title></head>
+<body>
+<pre id="aus">läuft …</pre>
+<script src="regeln.js"></script>
+<script>
+(function () {
+  const R = window.Regeln;
+  const fehler = [];
+  let geprueft = 0;
+  const ist = (ok, was) => { geprueft++; if (!ok) fehler.push(was); };
+  const w = (a, o) => R.bewerte(a, o);
+
+  // Rangfolge von oben nach unten
+  const folge = [[1,1,1],[4,2,1],[6,1,1],[1,1,2],[6,6,6],[2,2,2],[4,5,6],[1,2,3],[6,6,5],[2,2,1]];
+  for (let i = 1; i < folge.length; i++) ist(R.vergleiche(w(folge[i-1]), w(folge[i])) > 0, "Rang " + folge[i-1] + " > " + folge[i]);
+  ist(w([4,2,1], {jule:false}).typ === "haus", "ohne Jule");
+  ist(w([1,5,1]).deckel === 5, "Schock 5 = 5 Deckel");
+
+  // Sechsen drehen
+  let z = R.neuerZug(3);
+  R.werfen(z, () => .99);
+  ist(R.kannDrehen(z), "3 Sechsen drehbar");
+  R.drehen(z);
+  ist(z.augen.filter(a => a === 1).length === 2 && z.muss && !R.kannFertig(z) && R.kannWerfen(z), "nach dem Drehen");
+  z = R.neuerZug(1);
+  R.werfen(z, () => .99);
+  ist(!R.kannDrehen(z), "im letzten Wurf nicht drehen");
+
+  // Gleichstand: der Spätere verliert, der Frühere gewinnt
+  let p = R.neuePartie(3);
+  let e = R.werteRunde(p, [0,1,2].map(s => ({ spieler: s, wert: w([6,6,5]) })));
+  ist(e.gewinner === 0 && e.verlierer === 2 && p.chips[2] === 1 && p.stock === 12, "Gleichstand");
+
+  // Schock aus gibt alle 13
+  p = R.neuePartie(3); p.stock = 4; p.chips = [5, 4, 0];
+  e = R.werteRunde(p, [{spieler:0, wert:w([1,1,1])}, {spieler:1, wert:w([6,6,5])}, {spieler:2, wert:w([2,2,1])}]);
+  ist(p.chips[2] === 13 && p.stock === 0 && e.halbVorbei, "Schock aus");
+
+  // Hälften und Finale
+  p = R.neuePartie(4);
+  ist(R.naechsteHaelfte(p, 1) === null && p.haelfte === 2, "2. Hälfte");
+  ist(R.naechsteHaelfte(p, 3) === null && p.haelfte === 3 && p.teilnehmer.join() === "1,3", "Finale");
+  ist(R.naechsteHaelfte(p, 1) === 1, "Finale verloren");
+  p = R.neuePartie(2); R.naechsteHaelfte(p, 0);
+  ist(R.naechsteHaelfte(p, 0) === 0, "beide Hälften verloren");
+
+  // viele komplette Computerspiele
+  let spiele = 0;
+  for (let n = 2; n <= 4; n++) for (let s = 0; s < 1000; s++) {
+    const q = R.neuePartie(n);
+    let ende = null, runden = 0;
+    while (ende === null && runden < 2000) {
+      runden++;
+      const reihe = R.reihenfolge(q), erg = [];
+      if (reihe.length < 2) { fehler.push("nur " + reihe.length + " Spieler in der Runde"); break; }
+      let max = 3;
+      reihe.forEach((spieler, k) => {
+        const zug = R.neuerZug(max);
+        for (let schritt = 0; schritt < 20; schritt++) {
+          const a = R.kiZug(zug, erg, {});
+          if (a === "fertig") break;
+          if (a === "drehen") R.drehen(zug);
+          else { if (!R.kannWerfen(zug)) { fehler.push("Computer wirft unerlaubt"); break; } R.werfen(zug); }
+        }
+        if (!R.kannFertig(zug) || zug.wurf > max) fehler.push("Zug ungültig");
+        if (k === 0) max = zug.wurf;
+        erg.push({ spieler, wert: w(zug.augen) });
+      });
+      const r = R.werteRunde(q, erg);
+      if (q.stock + q.chips.reduce((a, b) => a + b, 0) !== 13 || q.stock < 0 || q.chips.some(c => c < 0)) { fehler.push("Deckelzahl falsch"); break; }
+      if (r.halbVorbei) ende = R.naechsteHaelfte(q, r.verlierer);
+    }
+    if (ende !== null) spiele++;
+  }
+  ist(spiele === 3000, "alle Spiele enden (" + spiele + "/3000)");
+
+  document.getElementById("aus").textContent =
+    (fehler.length ? "FEHLER:\n" + [...new Set(fehler)].join("\n") : "OK") + "\n" + geprueft + " Prüfungen, " + spiele + " Testspiele";
+})();
+</script>
+</body>
+</html>

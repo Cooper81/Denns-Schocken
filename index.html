@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Denn's Schocken</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="netz" aria-hidden="true"></canvas>
+
+<header>
+  <h1>DENN'S<span>Schocken</span></h1>
+  <div id="stand"></div>
+  <nav>
+    <button class="klein" id="bTon" title="Ton an/aus">🔊</button>
+    <button class="klein" id="bRegeln">Regeln</button>
+    <button class="klein" id="bNeu">Neues Spiel</button>
+  </nav>
+</header>
+
+<main>
+  <section id="spieler"></section>
+
+  <section id="tisch">
+    <div id="stock">
+      <div class="stapel" id="stockChips"></div>
+      <span id="stockText"></span>
+    </div>
+
+    <div id="arena">
+      <div id="wuerfel"></div>
+      <div id="becher" aria-hidden="true">
+        <svg viewBox="0 0 200 220">
+          <defs>
+            <linearGradient id="leib" x1="0" x2="1">
+              <stop offset="0" stop-color="#155e73"/>
+              <stop offset=".45" stop-color="#3b3589"/>
+              <stop offset="1" stop-color="#4a1738"/>
+            </linearGradient>
+            <linearGradient id="marke" x1="0" x2="1">
+              <stop offset="0" stop-color="#22d3ee"/>
+              <stop offset=".5" stop-color="#8b5cf6"/>
+              <stop offset="1" stop-color="#ec4899"/>
+            </linearGradient>
+          </defs>
+          <path d="M45 22 Q100 6 155 22 L182 195 Q100 225 18 195 Z" fill="url(#leib)" stroke="url(#marke)" stroke-width="3"/>
+          <ellipse cx="100" cy="22" rx="55" ry="13" fill="#20233a" stroke="url(#marke)" stroke-width="3"/>
+          <path d="M23 170 Q100 200 177 170" fill="none" stroke="url(#marke)" stroke-width="5"/>
+          <path d="M41 47 Q100 65 159 47" fill="none" stroke="url(#marke)" stroke-width="5"/>
+        </svg>
+      </div>
+    </div>
+
+    <div id="ansage" aria-live="polite"></div>
+    <div id="info"></div>
+
+    <div id="knoepfe">
+      <button id="bWerfen" class="primaer">🎲 Würfeln</button>
+      <button id="bDrehen">6er zu 1 drehen</button>
+      <button id="bFertig">✔ Fertig</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dStart">
+  <form method="dialog">
+    <h2>Übers Internet spielen</h2>
+    <div class="sitz"><input id="oName" maxlength="14" placeholder="Dein Name" aria-label="Dein Name"></div>
+    <div class="sitz">
+      <input id="oCode" maxlength="5" placeholder="Raumcode" aria-label="Raumcode" autocomplete="off">
+      <button id="bBeitreten" type="button">Beitreten</button>
+    </div>
+    <button id="bRaum" class="primaer" type="button">Neuen Raum eröffnen</button>
+    <p id="startFehler" aria-live="polite"></p>
+
+    <hr>
+    <h2>Oder an diesem PC</h2>
+    <div id="sitze"></div>
+    <label class="haken"><input type="checkbox" id="oJule" checked> Jule (4-2-1) zählt als Sonderwurf (7 Deckel)</label>
+    <button id="bLos" type="button">Hier spielen</button>
+  </form>
+</dialog>
+
+<dialog id="dLobby">
+  <form method="dialog">
+    <h2>Raum <span id="lCode"></span></h2>
+    <button id="bLink" type="button">Link kopieren</button>
+    <ul id="lListe"></ul>
+    <label class="haken"><input type="checkbox" id="oJuleRaum" checked> Jule (4-2-1) zählt als Sonderwurf</label>
+    <p id="lHinweis"></p>
+    <div class="reihe">
+      <button id="bStart" class="primaer" type="button">Spiel starten</button>
+      <button id="bKi" type="button">+ Computer</button>
+      <button id="bVerlassen" type="button">Verlassen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dRegeln">
+  <form method="dialog">
+    <h2>So geht Schocken</h2>
+    <ul>
+      <li>Jeder hat bis zu <b>3 Würfe</b>. Wer die Runde beginnt, legt fest, wie viele die anderen höchstens haben.</li>
+      <li>Würfel antippen, um sie <b>rauszulegen</b> (nochmal antippen: zurück in den Becher).</li>
+      <li>2 Sechsen in einem Wurf darfst du zu 1 Eins drehen, 3 Sechsen zu 2 Einsen. Danach musst du weiterwürfeln.</li>
+      <li>Der schlechteste Wurf der Runde bekommt Deckel, so viele wie der beste Wurf wert ist.</li>
+    </ul>
+    <table>
+      <tr><th>Wurf (beste oben)</th><th>Deckel</th></tr>
+      <tr><td>Schock aus (1-1-1)</td><td>alle 13</td></tr>
+      <tr><td>Jule (4-2-1)</td><td>7</td></tr>
+      <tr><td>Schock 6 … Schock 2 (1-1-x)</td><td>6 … 2</td></tr>
+      <tr><td>General (Drilling)</td><td>3</td></tr>
+      <tr><td>Straße</td><td>2</td></tr>
+      <tr><td>Hausnummer (alles andere, z. B. 665)</td><td>1</td></tr>
+    </table>
+    <ul>
+      <li>Erst kommen die Deckel aus dem Topf. Ist er leer, gibt der Beste eigene Deckel an den Schlechtesten. Wer keine hat, setzt aus.</li>
+      <li>Wer alle 13 Deckel hat, verliert die Hälfte. Zwei Hälften: Verliert derselbe beide, hat er das Spiel verloren. Sonst gibt es ein Finale.</li>
+      <li>Bei Gleichstand verliert, wer später gewürfelt hat.</li>
+    </ul>
+    <button class="primaer">Alles klar</button>
+  </form>
+</dialog>
+
+<dialog id="dMeldung">
+  <form method="dialog">
+    <h2 id="mTitel"></h2>
+    <p id="mText"></p>
+    <button id="mKnopf" class="primaer" type="button">Weiter</button>
+    <p id="mWarte" hidden>Der Gastgeber klickt weiter …</p>
+  </form>
+</dialog>
+
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
+  integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
+<script src="regeln.js"></script>
+<script src="netz.js"></script>
+<script src="ansicht.js"></script>
+<script src="spiel.js"></script>
+</body>
+</html>
