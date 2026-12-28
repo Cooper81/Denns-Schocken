@@ -1,9 +1,10 @@
 /* Schocken: Ablauf, Menüs und Online-Spiel.
- * Lokal und beim Gastgeber läuft hier das Spiel. Gäste bekommen nur Ereignisse
- * zum Anzeigen und schicken ihre Klicks zurück. */
+ * Jeder Browser rechnet das Spiel selbst. Übers Netz gehen nur die Klicks und die
+ * Loszahlen für die Würfel. Der Gastgeber verteilt sie an alle, sich selbst
+ * eingeschlossen. Augen, Deckel und Ergebnisse schickt niemand. */
 (function () {
   "use strict";
-  const R = window.Regeln, A = window.Ansicht, N = window.Netz;
+  const R = window.Regeln, A = window.Ansicht, N = window.Netz, F = window.Fair;
   const $ = id => document.getElementById(id);
   const element = A.element;
 
@@ -13,17 +14,29 @@
   let sitze = [];        // Gastgeber: [{name, art: "mensch"|"ki", id, leitung}]
   let optionen = { jule: true };
 
-  // Spielstand (nur lokal und beim Gastgeber)
+  // Spielstand (auf jedem Gerät selbst errechnet)
   let namen = [], istKi = [];
   let partie = null, zug = null, ergebnisse = [], dran = -1;
   let lauf = 0;          // zählt neue Spiele, damit alte Abläufe enden
-  let warten = null;     // {platz, fertig}: auf diesen Menschen wird gewartet
   let laeuft = false;
-  let offeneMeldung = null;
+  let ich = 0;           // eigener Platz beim Online-Spiel
+
+  // Der Strom: alles, was von außen ins Spiel kommt, der Reihe nach
+  let strom = [], weck = null;
+  let unterwegs = new Set(); // Plätze, deren Klick von hier noch nicht zurück ist
+  let eingabeFrei = null; // Platz, der gerade klicken darf
+
+  // Nur beim Gastgeber
+  let wurfNr = 0, sammel = null, verlauf = [], losnachricht = null;
+  let wuerfelKette = Promise.resolve();
+
+  // Nur beim Gast
+  let pruefer = null, nachgeholt = false, kette = Promise.resolve();
 
   const ABBRUCH = Symbol("abbruch");
   const pause = async (ms, mein) => {
-    await new Promise(r => setTimeout(r, ms));
+    // Wer hinterherhinkt (Wiedereinstieg, verdeckter Tab), holt ohne Pausen auf
+    if (strom.length < 3) await new Promise(r => setTimeout(r, ms));
     if (mein !== lauf) throw ABBRUCH;
   };
 
@@ -37,55 +50,100 @@
     } catch (e) { return neu(); }
   })();
 
-  /* ---------- Ereignisse: hier anzeigen und an die Gäste schicken ---------- */
+  /* ---------- Anzeige ---------- */
 
   const kopie = o => JSON.parse(JSON.stringify(o));
-  const stand = () => kopie({
-    namen, istKi, partie, ergebnisse, dran, zug,
-    eingabe: warten ? warten.platz : null
-  });
+  const stand = () => kopie({ namen, istKi, partie, ergebnisse, dran, zug, eingabe: eingabeFrei });
+  const zeige = marken => { schliesseDialoge(); A.zeige(stand(), marken); };
 
-  function zeigeEreignis(n) {
-    switch (n.t) {
-      case "stand": schliesseDialoge(); A.zeige(n.s, n.marken); break;
-      case "wurf": A.wurf(n.s, n.wirft); break;
-      case "ansage": A.ansage(n.text); break;
-      case "info": A.info(n.text); break;
-      case "fliege": A.fliege(n.transfers); break;
-      case "konfetti": A.konfetti(); break;
-      case "meldung": zeigeMeldung(n); break;
-      case "meldungZu": $("dMeldung").close(); break;
+  /* ---------- Wurfprotokoll ---------- */
+
+  function protokoll(text, art) {
+    const uhr = new Date().toLocaleTimeString("de-DE");
+    const liste = $("pListe");
+    liste.prepend(element("li", art || "", uhr + "  " + text));
+    while (liste.children.length > 500) liste.lastChild.remove();
+  }
+
+
+  /* Meldet einen Verstoß. Das Spiel läuft weiter, gezählt wird nur Ausgelostes. */
+  function alarm(fehler) {
+    if (!fehler.length) return;
+    for (const f of fehler) protokoll("⚠ " + f, "schlecht");
+    $("alarm").textContent = "⚠ Schummelversuch abgewehrt: " + fehler[0] + " (Antippen für das Protokoll)";
+    $("alarm").hidden = false;
+  }
+
+  /* ---------- Strom ---------- */
+
+  function rein(n) {
+    strom.push(n);
+    if (weck) { const w = weck; weck = null; w(); }
+  }
+
+  async function naechstes(mein) {
+    while (!strom.length) {
+      await new Promise(r => { weck = r; });
+      if (mein !== lauf) throw ABBRUCH;
+    }
+    const n = strom.shift();
+    if (n.t === "aktion" && !n.alt) {
+      if (modus === "gast" && n.platz === ich && !istKi[ich] && !unterwegs.has(ich)) {
+        alarm(["Der Gastgeber hat für dich geklickt."]);
+      }
+      unterwegs.delete(n.platz);
+    }
+    return n;
+  }
+
+  /* Gastgeber: an alle Gäste und an sich selbst. */
+  function verteile(n) {
+    netz.anAlle(n);
+    verlauf.push(n);
+    rein(n);
+  }
+
+  /* Gastgeber: eine Entscheidung weitergeben; zu "werfen" gehört ein Los. */
+  function relais(n) {
+    verteile(n);
+    if (n.aktion === "werfen") {
+      const mein = lauf;
+      wuerfelKette = wuerfelKette.then(() => lose(mein)).catch(e => console.error(e));
     }
   }
 
-  function sende(n) {
-    zeigeEreignis(n);
-    if (modus === "gastgeber") netz.anAlle(n);
+  async function lose(mein) {
+    if (mein !== lauf) return;
+    const nr = ++wurfNr, h = F.geheim(), hash = await F.hash(h);
+    const offen = new Set(sitze.map((s, i) => (s.leitung ? i : 0)).filter(i => i > 0));
+    const anteile = {};
+    await new Promise(fertig => {
+      const uhr = setTimeout(fertig, 10000);
+      sammel = { nr, anteile, offen, pruefe: () => { if (!offen.size) { clearTimeout(uhr); fertig(); } } };
+      netz.anAlle({ t: "fairStart", nr, hash });
+      sammel.pruefe();
+    });
+    if (mein !== lauf) return;
+    sammel = null;
+    verteile({ t: "wurf", nr, h, anteile });
   }
-  const sendeStand = marken => sende({ t: "stand", s: stand(), marken });
 
   /* ---------- Eingaben ---------- */
 
-  /* Prüft jede Aktion, auch die von Gästen. */
-  function eingabe(platz, aktion, i) {
-    if (!warten || warten.platz !== platz || !zug) return;
-    if (aktion === "halt") {
-      if (![0, 1, 2].includes(i) || zug.wurf === 0 || zug.wurf >= zug.max || (zug.muss && !zug.raus[i])) return;
-      zug.raus[i] = !zug.raus[i];
-      A.klack();
-      sendeStand();
-      return;
-    }
-    const darf = { werfen: R.kannWerfen, drehen: R.kannDrehen, fertig: R.kannFertig }[aktion];
-    if (!darf || !darf(zug)) return;
-    const w = warten;
-    warten = null;
-    w.fertig(aktion);
+  function entscheide(platz, aktion, extra) {
+    if (unterwegs.has(platz)) return; // Doppelklick
+    unterwegs.add(platz);
+    const n = Object.assign({ t: "aktion", platz, aktion }, extra);
+    if (modus === "lokal") rein(n);
+    else if (modus === "gastgeber") relais(n);
+    else netz.sende(n);
   }
 
   function klick(aktion, i) {
-    if (modus === "gast") netz.sende({ t: "aktion", aktion, i });
-    else if (warten) eingabe(modus === "gastgeber" ? 0 : warten.platz, aktion, i);
+    if (eingabeFrei === null || !zug || (modus !== "lokal" && eingabeFrei !== ich)) return;
+    if (aktion === "halt") A.klack();
+    else ["bWerfen", "bDrehen", "bFertig"].forEach(id => { $(id).disabled = true; });
+    entscheide(eingabeFrei, aktion, { i });
   }
 
   /* ---------- Spielablauf ---------- */
@@ -98,62 +156,96 @@
     return wer + ": Wurf " + zug.wurf + " von " + zug.max + " – Würfel antippen zum Rauslegen.";
   }
 
+  function darfHalten(i) {
+    return [0, 1, 2].includes(i) && zug.wurf > 0 && zug.wurf < zug.max && !(zug.muss && !zug.raus[i]);
+  }
+
+  /* Die Augen eines Wurfs: immer selbst errechnet. */
+  async function augenVon(n, maske) {
+    if (modus !== "gast" || n.alt) return F.wuerfel(n.nr, n.h, n.anteile, maske);
+    const e = await pruefer.ende(n, maske);
+    alarm(e.fehler);
+    return e.augen;
+  }
+
+  async function wirf(mein) {
+    const maske = zug.raus.map(r => !r);
+    if (modus === "lokal") R.werfen(zug);
+    else {
+      let n;
+      do {
+        n = await naechstes(mein);
+        if (n.t === "wechsel") istKi[n.platz] = n.ki;
+      } while (n.t !== "wurf");
+      const augen = (await augenVon(n, maske)).filter(a => a !== null);
+      if (mein !== lauf) throw ABBRUCH;
+      R.werfen(zug, () => (augen.shift() - .5) / 6);
+    }
+    protokoll(namen[dran] + " · Wurf " + zug.wurf + ": " + zug.augen.join(" "));
+    A.wurf(stand(), maske);
+    await pause(2150, mein);
+    A.ansage(R.bewerte(zug.augen, optionen).name);
+  }
+
   async function spieleZug(spieler, max, mein) {
     dran = spieler;
     zug = R.neuerZug(max);
-    sende({ t: "ansage", text: "" });
-    sendeStand();
+    A.ansage("");
     for (;;) {
-      let aktion;
-      if (istKi[spieler]) {
-        sende({ t: "info", text: hinweis() });
+      eingabeFrei = istKi[spieler] ? null : spieler;
+      zeige();
+      A.info(hinweis());
+      // Für Computer entscheidet lokal dieses Gerät, online der Gastgeber
+      if (istKi[spieler] && modus !== "gast" && !unterwegs.has(spieler) && !strom.length) {
         await pause(zug.wurf ? 900 : 700, mein);
-        if (!istKi[spieler]) continue; // Mensch ist zurück
-        aktion = R.kiZug(zug, ergebnisse, optionen);
-        sendeStand();
-        if (aktion === "werfen" && zug.wurf) await pause(600, mein);
-      } else {
-        aktion = await new Promise(fertig => {
-          warten = { platz: spieler, fertig };
-          sendeStand();
-          sende({ t: "info", text: hinweis() });
-        });
-        if (mein !== lauf) throw ABBRUCH;
-        if (aktion === "computer") continue;
+        if (!strom.length) {
+          const probe = kopie(zug);
+          const aktion = R.kiZug(probe, ergebnisse, optionen);
+          entscheide(spieler, aktion, { raus: probe.raus });
+        }
       }
 
-      if (aktion === "fertig") break;
-      if (aktion === "drehen") {
-        R.drehen(zug);
-        sendeStand();
-        sende({ t: "ansage", text: "Gedreht!" });
-        await pause(800, mein);
-        continue;
+      const n = await naechstes(mein);
+      if (n.t === "wechsel") { istKi[n.platz] = n.ki; continue; }
+      // Los ohne passenden Klick: verfällt
+      if (n.t === "wurf" && modus === "gast" && !n.alt) pruefer.vergiss(n.nr);
+      if (n.t !== "aktion" || n.platz !== spieler) continue;
+      eingabeFrei = null;
+
+      if (istKi[spieler] && Array.isArray(n.raus)) {
+        n.raus.forEach((r, i) => { if (!!r !== zug.raus[i] && darfHalten(i)) zug.raus[i] = !!r; });
       }
-      const wirft = zug.raus.map(r => !r);
-      R.werfen(zug);
-      sende({ t: "wurf", s: stand(), wirft });
-      await pause(2150, mein);
-      sende({ t: "ansage", text: R.bewerte(zug.augen, optionen).name });
+      if (n.aktion === "halt") {
+        if (darfHalten(n.i)) zug.raus[n.i] = !zug.raus[n.i];
+      } else if (n.aktion === "fertig" && R.kannFertig(zug)) {
+        break;
+      } else if (n.aktion === "drehen" && R.kannDrehen(zug)) {
+        R.drehen(zug);
+        zeige();
+        A.ansage("Gedreht!");
+        protokoll(namen[spieler] + " dreht Sechsen zu Einsen.");
+        await pause(800, mein);
+      } else if (n.aktion === "werfen" && R.kannWerfen(zug)) {
+        await wirf(mein);
+      }
     }
     ergebnisse.push({ spieler, augen: [...zug.augen], wuerfe: zug.wurf, wert: R.bewerte(zug.augen, optionen) });
     const wuerfe = zug.wurf;
     dran = -1;
     zug = null;
-    sendeStand();
+    zeige();
     return wuerfe;
   }
 
   /* Meldung für alle; weiter geht es mit dem Knopf des Gastgebers. */
   async function meldung(titel, text, knopf, mein) {
-    await new Promise(weiter => {
-      offeneMeldung = { t: "meldung", titel, text, knopf, weiter };
-      zeigeMeldung(offeneMeldung);
-      if (modus === "gastgeber") netz.anAlle({ t: "meldung", titel, text, knopf });
-    });
-    if (mein !== lauf) throw ABBRUCH;
-    offeneMeldung = null;
-    sende({ t: "meldungZu" });
+    zeigeMeldung({ titel, text, knopf });
+    let n;
+    do {
+      n = await naechstes(mein);
+      if (n.t === "wechsel") istKi[n.platz] = n.ki;
+    } while (n.t !== "weiter");
+    $("dMeldung").close();
   }
 
   async function spielen(mein) {
@@ -170,20 +262,21 @@
       // Erst den alten Stand zeigen, damit die Deckel sichtbar fliegen
       const vorher = stand();
       const e = R.werteRunde(partie, ergebnisse);
-      sende({ t: "stand", s: vorher, marken: e });
-      sende({ t: "ansage", text: e.wert.name });
-      sende({ t: "info", text: namen[e.gewinner] + " liegt vorn. " + namen[e.verlierer] + " bekommt " + e.menge + " Deckel." });
-      if (e.wert.typ === "schockaus") sende({ t: "konfetti" });
+      A.zeige(vorher, e);
+      A.ansage(e.wert.name);
+      A.info(namen[e.gewinner] + " liegt vorn. " + namen[e.verlierer] + " bekommt " + e.menge + " Deckel.");
+      protokoll(namen[e.verlierer] + " bekommt " + e.menge + " Deckel (" + e.wert.name + " von " + namen[e.gewinner] + ").");
+      if (e.wert.typ === "schockaus") A.konfetti();
       await pause(900, mein);
-      sende({ t: "fliege", transfers: e.transfers });
+      A.fliege(e.transfers);
       await pause(700 + e.menge * 90, mein);
-      sendeStand(e);
+      zeige(e);
       await pause(1300, mein);
 
       if (e.halbVorbei) {
         const welche = partie.haelfte;
         const spielVerlierer = R.naechsteHaelfte(partie, e.verlierer);
-        sende({ t: "konfetti" });
+        A.konfetti();
         if (spielVerlierer !== null) {
           await meldung("🍺 " + namen[spielVerlierer] + " hat verloren!",
             "Die Runde geht auf " + namen[spielVerlierer] + ".", "Neues Spiel", mein);
@@ -202,20 +295,26 @@
 
   function beende() {
     lauf++;
-    warten = null;
+    strom = [];
+    weck = null;
     zug = null;
     dran = -1;
+    eingabeFrei = null;
     laeuft = false;
-    offeneMeldung = null;
+    sammel = null;
+    unterwegs = new Set();
+    verlauf = [];
+    losnachricht = null;
     A.leere();
   }
 
-  function starte(mitspieler, jule) {
+  /* los: {namen, istKi, jule}. Auf jedem Gerät gleich. */
+  function starte(los) {
     beende();
-    namen = mitspieler.map(s => s.name);
-    istKi = mitspieler.map(s => s.art === "ki");
-    optionen = { jule };
-    partie = R.neuePartie(mitspieler.length);
+    namen = [...los.namen];
+    istKi = [...los.istKi];
+    optionen = { jule: los.jule };
+    partie = R.neuePartie(namen.length);
     ergebnisse = [];
     laeuft = true;
     spielen(lauf).catch(e => { if (e !== ABBRUCH) throw e; });
@@ -247,6 +346,7 @@
 
   /* Nach Spielende: lokal zum Start, online zurück in den Raum. */
   function zurueck() {
+    if (modus === "gast") return A.info("Warte auf den Gastgeber …");
     beende();
     if (modus === "gastgeber") {
       sitze = sitze.filter(s => s.art === "ki" || s.leitung || s === sitze[0]);
@@ -257,9 +357,11 @@
   function verlasse(fehler) {
     if (netz) netz.schliesse();
     netz = null;
+    pruefer = null;
     modus = "lokal";
     sitze = [];
     A.setzeIch(null);
+    ich = 0;
     beende();
     zeigeStart(fehler);
   }
@@ -323,6 +425,9 @@
     merkeName(name);
     $("startFehler").textContent = "Raum wird geöffnet …";
     modus = "gastgeber";
+    wurfNr = 0;
+    ich = 0;
+    neuesProtokoll();
     sitze = [{ name, art: "mensch" }];
     A.setzeIch(0);
     netz = N.gastgeber({
@@ -336,7 +441,16 @@
   function vonGast(leitung, n) {
     if (n.t === "hallo") return beitritt(leitung, n);
     const platz = sitze.findIndex(s => s.leitung === leitung);
-    if (platz > 0 && n.t === "aktion") eingabe(platz, n.aktion, n.i);
+    if (platz < 1) return;
+    if (n.t === "aktion" && ["werfen", "drehen", "fertig", "halt"].includes(n.aktion)) {
+      // Der Platz kommt aus der Verbindung, nicht aus der Nachricht
+      relais({ t: "aktion", platz, aktion: n.aktion, i: n.i });
+    }
+    if (n.t === "anteil" && sammel && n.nr === sammel.nr && sammel.offen.has(platz) && /^[0-9a-f]{32}$/.test(n.anteil)) {
+      sammel.anteile[platz] = n.anteil;
+      sammel.offen.delete(platz);
+      sammel.pruefe();
+    }
   }
 
   function beitritt(leitung, n) {
@@ -350,11 +464,9 @@
       const s = sitze[platz];
       if (s.leitung) s.leitung.schliesse();
       Object.assign(s, { leitung, id, weg: false, art: "mensch" });
-      istKi[platz] = false;
       leitung.sende({ t: "willkommen", platz, raum });
-      leitung.sende({ t: "stand", s: stand() });
-      if (offeneMeldung) leitung.sende({ t: "meldung", titel: offeneMeldung.titel, text: offeneMeldung.text, knopf: offeneMeldung.knopf });
-      sendeStand();
+      leitung.sende({ t: "nachholen", los: losnachricht, liste: verlauf });
+      verteile({ t: "wechsel", platz, ki: false });
       return;
     }
     const alt = sitze.find(s => s.id === id);
@@ -376,20 +488,15 @@
   function gastWeg(leitung) {
     const platz = sitze.findIndex(s => s.leitung === leitung);
     if (platz < 1) return;
+    if (sammel) { sammel.offen.delete(platz); sammel.pruefe(); }
     if (!laeuft) {
       sitze.splice(platz, 1);
       return zeigeLobby();
     }
     // Im laufenden Spiel übernimmt der Computer, bis der Spieler zurück ist
     Object.assign(sitze[platz], { leitung: null, weg: true, art: "ki" });
-    istKi[platz] = true;
-    if (warten && warten.platz === platz) {
-      const w = warten;
-      warten = null;
-      w.fertig("computer");
-    }
-    sendeStand();
-    sende({ t: "ansage", text: namen[platz] + " ist weg" });
+    verteile({ t: "wechsel", platz, ki: true });
+    protokoll(namen[platz] + " ist weg, der Computer übernimmt.");
   }
 
   /* ---------- Gast ---------- */
@@ -404,26 +511,64 @@
     if (netz) netz.schliesse();
     modus = "gast";
     raum = code;
+    pruefer = null;
+    neuesProtokoll();
     netz = N.gast(code, {
       beiOffen: () => netz.sende({ t: "hallo", name, id: meineId }),
       beiEnde: text => { netz = null; verlasse(text); },
-      beiNachricht: vomGastgeber
+      // Nacheinander abarbeiten, weil das Nachrechnen kurz dauert
+      beiNachricht: n => {
+        const von = netz;
+        kette = kette.then(() => (netz === von ? vomGastgeber(n) : null)).catch(e => {
+          console.error(e);
+          alarm(["Eine Nachricht vom Gastgeber war fehlerhaft."]);
+        });
+      }
     });
   }
 
-  function vomGastgeber(n) {
+  async function vomGastgeber(n) {
     if (n.t === "lobby") {
       raum = n.raum;
-      A.setzeIch(n.platz);
+      ich = n.platz;
+      A.setzeIch(ich);
+      // Ein Abbruch mitten im Spiel soll im Protokoll stehen
+      if (laeuft) protokoll("Der Gastgeber hat das Spiel beendet.");
+      pruefer = F.neuerPruefer(ich, false);
+      nachgeholt = false;
       beende();
-      malLobby(n.liste, n.platz);
+      malLobby(n.liste, ich);
     } else if (n.t === "willkommen") {
-      A.setzeIch(n.platz);
+      ich = n.platz;
+      A.setzeIch(ich);
+      // nur beim ersten Mal: sonst könnte der Gastgeber die Prüfung zurücksetzen
+      if (!pruefer) pruefer = F.neuerPruefer(ich, true);
     } else if (n.t === "abgelehnt") {
       verlasse(n.text);
-    } else {
-      zeigeEreignis(n);
+    } else if (n.t === "los") {
+      starte(n);
+    } else if (n.t === "nachholen") {
+      if (laeuft || nachgeholt || !n.los) return;
+      nachgeholt = true;
+      starte(n.los);
+      for (const e of n.liste) {
+        rein(Object.assign({}, e, { alt: true }));
+      }
+    } else if (n.t === "fairStart") {
+      if (!pruefer) return;
+      const antwort = pruefer.start(n);
+      netz.sende({ t: "anteil", nr: n.nr, anteil: antwort.anteil });
+      alarm(antwort.fehler);
+    } else if (["aktion", "wurf", "weiter", "wechsel"].includes(n.t)) {
+      // "alt" darf nur aus dem Nachholen stammen; alles andere am Gastgeber ist egal
+      delete n.alt;
+      rein(n);
     }
+  }
+
+  function neuesProtokoll() {
+    $("pListe").textContent = "";
+    $("alarm").hidden = true;
   }
 
   /* ---------- Menüs ---------- */
@@ -454,8 +599,13 @@
     netz = null;
     modus = "lokal";
     A.setzeIch(null);
+    neuesProtokoll();
     $("dStart").close();
-    starte(mit.map((s, i) => ({ name: sauber(s.name.value, "Spieler " + (i + 1)), art: s.wahl.value })), $("oJule").checked);
+    starte({
+      namen: mit.map((s, i) => sauber(s.name.value, "Spieler " + (i + 1))),
+      istKi: mit.map(s => s.wahl.value === "ki"),
+      jule: $("oJule").checked
+    });
   });
   $("bRaum").addEventListener("click", eroeffne);
   $("bBeitreten").addEventListener("click", trittBei);
@@ -468,7 +618,10 @@
   $("bStart").addEventListener("click", () => {
     if (sitze.length < 2) return;
     $("dLobby").close();
-    starte(sitze, $("oJuleRaum").checked);
+    const los = { t: "los", namen: sitze.map(s => s.name), istKi: sitze.map(s => s.art === "ki"), jule: $("oJuleRaum").checked };
+    netz.anAlle(los);
+    starte(los);
+    losnachricht = los;
   });
   $("bVerlassen").addEventListener("click", () => verlasse());
   $("bLink").addEventListener("click", async () => {
@@ -483,9 +636,9 @@
   });
 
   $("mKnopf").addEventListener("click", () => {
-    const m = offeneMeldung;
     $("dMeldung").close();
-    if (m) m.weiter();
+    if (modus === "gastgeber") verteile({ t: "weiter" });
+    else rein({ t: "weiter" });
   });
 
   // Zweiter Klick bestätigt, damit niemand aus Versehen das Spiel abbricht
@@ -505,6 +658,9 @@
     else zurueck();
   });
 
+  const zeigeProtokoll = () => { if (!$("dProtokoll").open) $("dProtokoll").showModal(); };
+  $("bProtokoll").addEventListener("click", zeigeProtokoll);
+  $("alarm").addEventListener("click", zeigeProtokoll);
   $("bRegeln").addEventListener("click", () => $("dRegeln").showModal());
   $("bTon").addEventListener("click", () => { $("bTon").textContent = A.tonUm() ? "🔊" : "🔇"; });
   $("bWerfen").addEventListener("click", () => klick("werfen"));

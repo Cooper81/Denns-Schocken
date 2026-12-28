@@ -4,8 +4,9 @@
 <body>
 <pre id="aus">läuft …</pre>
 <script src="regeln.js"></script>
+<script src="fair.js"></script>
 <script>
-(function () {
+(async function () {
   const R = window.Regeln;
   const fehler = [];
   let geprueft = 0;
@@ -75,6 +76,38 @@
     if (ende !== null) spiele++;
   }
   ist(spiele === 3000, "alle Spiele enden (" + spiele + "/3000)");
+
+  // Faire Würfel: ehrlicher Ablauf und Schummelversuche
+  const F = window.Fair;
+  const maske = [true, true, true];
+  async function versuch(dreh) {
+    const pr = F.neuerPruefer(1, false), h = F.geheim();
+    const a = pr.start({ nr: 1, hash: await F.hash(h) });
+    const anteile = { 1: dreh === "ohneAnteil" ? F.geheim() : a.anteil };
+    const zahl = dreh === "andereZahl" ? F.geheim() : h;
+    const e = await pr.ende({ nr: 1, h: zahl, anteile, augen: [1, 1, 1] }, maske);
+    const alle = [...a.fehler, ...e.fehler];
+    if (dreh === "abbruch") {
+      pr.start({ nr: 2, hash: "x" });
+      alle.push(...pr.start({ nr: 3, hash: "y" }).fehler);
+    }
+    // ehrlich: genau die ausgelosten Augen. Betrug: nicht die vom Gastgeber gewählten.
+    const erwartet = await F.wuerfel(1, h, { 1: a.anteil }, maske);
+    if (!dreh && e.augen.join() !== erwartet.join()) alle.push("falsche Augen");
+    if (dreh === "andereZahl" && e.augen.join() !== (await F.wuerfel(1, await F.hash(h), { 1: a.anteil }, maske)).join()) fehler.push("Gastgeber konnte Augen wählen");
+    return alle;
+  }
+  for (let i = 0; i < 50; i++) {
+    const f = await versuch("");
+    if (f.length) { fehler.push("Fehlalarm: " + f[0]); break; }
+  }
+  ist(true, "");
+  for (const dreh of ["ohneAnteil", "andereZahl", "abbruch"]) {
+    ist((await versuch(dreh)).length > 0, "Schummelversuch nicht erkannt: " + dreh);
+  }
+  const zaehler = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < 2000; i++) (await F.wuerfel(i, "h", {}, [true, true, true])).forEach(a => zaehler[a - 1]++);
+  ist(zaehler.every(n => n > 880 && n < 1120), "Verteilung der Augen: " + zaehler);
 
   document.getElementById("aus").textContent =
     (fehler.length ? "FEHLER:\n" + [...new Set(fehler)].join("\n") : "OK") + "\n" + geprueft + " Prüfungen, " + spiele + " Testspiele";

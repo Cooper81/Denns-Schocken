@@ -15,10 +15,13 @@
   <div id="stand"></div>
   <nav>
     <button class="klein" id="bTon" title="Ton an/aus">🔊</button>
+    <button class="klein" id="bProtokoll">Protokoll</button>
     <button class="klein" id="bRegeln">Regeln</button>
     <button class="klein" id="bNeu">Neues Spiel</button>
   </nav>
 </header>
+
+<button id="alarm" type="button" role="alert" hidden></button>
 
 <main>
   <section id="spieler"></section>
@@ -98,6 +101,14 @@
   </form>
 </dialog>
 
+<dialog id="dProtokoll">
+  <form method="dialog">
+    <h2>Wurfprotokoll</h2>
+    <ul id="pListe"></ul>
+    <button class="primaer">Schließen</button>
+  </form>
+</dialog>
+
 <dialog id="dRegeln">
   <form method="dialog">
     <h2>So geht Schocken</h2>
@@ -120,6 +131,7 @@
       <li>Erst kommen die Deckel aus dem Topf. Ist er leer, gibt der Beste eigene Deckel an den Schlechtesten. Wer keine hat, setzt aus.</li>
       <li>Wer alle 13 Deckel hat, verliert die Hälfte. Zwei Hälften: Verliert derselbe beide, hat er das Spiel verloren. Sonst gibt es ein Finale.</li>
       <li>Bei Gleichstand verliert, wer später gewürfelt hat.</li>
+      <li><b>Online</b> entstehen die Augen aus Zufallszahlen aller Mitspieler, und jeder Browser rechnet das Spiel selbst. Vorgegebene Zahlen zählen nicht. Spielt nur der Gastgeber gegen Computer, kann niemand nachprüfen. Öffnet das Spiel immer unter cooper81.github.io/Denns-Schocken.</li>
     </ul>
     <button class="primaer">Alles klar</button>
   </form>
@@ -138,6 +150,7 @@
   integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
 <script src="regeln.js"></script>
 <script src="netz.js"></script>
+<script src="fair.js"></script>
 <script src="ansicht.js"></script>
 <script src="spiel.js"></script>
 </body>

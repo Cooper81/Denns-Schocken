@@ -243,3 +243,9 @@ hr { border: 0; height: 1px; margin: 1.1rem 0; background: var(--brand); }
 #lListe li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .3rem .7rem; margin-bottom: .35rem; border: 1px solid var(--outline); border-radius: 12px; }
 #lListe li.frei { color: var(--muted); border-style: dashed; }
 .reihe { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* ---------- Faire Würfel ---------- */
+#alarm { display: block; width: min(880px, 95vw); margin: 0 auto .8rem; border-radius: 14px; border: 2px solid var(--error); background: #3a1218; }
+#pListe { list-style: none; padding: 0; max-height: 55vh; overflow: auto; font: .85rem/1.5 Consolas, monospace; white-space: pre-wrap; }
+#pListe li { border-bottom: 1px solid var(--outline); padding: .2rem 0; }
+#pListe li.schlecht { color: var(--error); }
