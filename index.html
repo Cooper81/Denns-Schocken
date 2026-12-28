@@ -65,6 +65,14 @@
       <button id="bFertig">✔ Fertig</button>
     </div>
   </section>
+
+  <section id="chat" aria-label="Chat" hidden>
+    <ul id="chatListe" aria-live="polite"></ul>
+    <div class="sitz">
+      <input id="chatText" maxlength="200" placeholder="Nachricht schreiben …" aria-label="Nachricht" autocomplete="off">
+      <button id="chatSenden" type="button">Senden</button>
+    </div>
+  </section>
 </main>
 
 <dialog id="dStart">
@@ -93,6 +101,7 @@
     <ul id="lListe"></ul>
     <label class="haken"><input type="checkbox" id="oJuleRaum" checked> Jule (4-2-1) zählt als Sonderwurf</label>
     <p id="lHinweis"></p>
+    <div id="lChat"></div>
     <div class="reihe">
       <button id="bStart" class="primaer" type="button">Spiel starten</button>
       <button id="bKi" type="button">+ Computer</button>

@@ -56,6 +56,51 @@
   const stand = () => kopie({ namen, istKi, partie, ergebnisse, dran, zug, eingabe: eingabeFrei });
   const zeige = marken => { schliesseDialoge(); A.zeige(stand(), marken); };
 
+  /* ---------- Chat ---------- */
+
+  let zuletztGeschrieben = []; // Gastgeber: gegen Dauerfeuer, je Platz
+
+  function zeigeChat(name, text, eigen) {
+    const liste = $("chatListe");
+    const zeile = element("li", eigen ? "eigen" : "");
+    zeile.append(element("b", "", name + ": "), String(text));
+    liste.appendChild(zeile);
+    while (liste.children.length > 100) liste.firstChild.remove();
+    liste.scrollTop = liste.scrollHeight;
+  }
+
+  /* Gastgeber: Name und Platz bestimmt er selbst, niemand kann für andere schreiben. */
+  function chatVerteile(platz, roh) {
+    const text = String(roh || "").trim().slice(0, 200);
+    if (!text || Date.now() - (zuletztGeschrieben[platz] || 0) < 500) return false;
+    zuletztGeschrieben[platz] = Date.now();
+    const n = { t: "chat", platz, name: sitze[platz].name, text };
+    netz.anAlle(n);
+    zeigeChat(n.name, n.text, platz === 0);
+    return true;
+  }
+
+  function chatSenden() {
+    const text = $("chatText").value.trim();
+    if (!text || !netz) return;
+    if (modus === "gastgeber") {
+      if (!chatVerteile(0, text)) return;
+    } else netz.sende({ t: "chat", text });
+    $("chatText").value = "";
+  }
+
+  /* Im Raum-Fenster liegt der Chat im Dialog, sonst unter dem Tisch. */
+  function chatOrt() {
+    const ziel = $("dLobby").open ? $("lChat") : document.querySelector("main");
+    if ($("chat").parentElement !== ziel) ziel.appendChild($("chat"));
+    $("chat").hidden = modus === "lokal" || $("dStart").open;
+  }
+
+  function chatLeeren() {
+    $("chatListe").textContent = "";
+    $("chatText").value = "";
+  }
+
   /* ---------- Wurfprotokoll ---------- */
 
   function protokoll(text, art) {
@@ -325,9 +370,11 @@
   function oeffne(id) {
     document.querySelectorAll("dialog[open]").forEach(d => { if (d.id !== id) d.close(); });
     if (!$(id).open) $(id).showModal();
+    chatOrt();
   }
   function schliesseDialoge() {
     ["dStart", "dLobby"].forEach(id => { if ($(id).open) $(id).close(); });
+    chatOrt();
   }
 
   function zeigeMeldung(n) {
@@ -428,6 +475,7 @@
     wurfNr = 0;
     ich = 0;
     neuesProtokoll();
+    chatLeeren();
     sitze = [{ name, art: "mensch" }];
     A.setzeIch(0);
     netz = N.gastgeber({
@@ -442,6 +490,7 @@
     if (n.t === "hallo") return beitritt(leitung, n);
     const platz = sitze.findIndex(s => s.leitung === leitung);
     if (platz < 1) return;
+    if (n.t === "chat") chatVerteile(platz, n.text);
     if (n.t === "aktion" && ["werfen", "drehen", "fertig", "halt"].includes(n.aktion)) {
       // Der Platz kommt aus der Verbindung, nicht aus der Nachricht
       relais({ t: "aktion", platz, aktion: n.aktion, i: n.i });
@@ -513,6 +562,7 @@
     raum = code;
     pruefer = null;
     neuesProtokoll();
+    chatLeeren();
     netz = N.gast(code, {
       beiOffen: () => netz.sende({ t: "hallo", name, id: meineId }),
       beiEnde: text => { netz = null; verlasse(text); },
@@ -545,6 +595,9 @@
       if (!pruefer) pruefer = F.neuerPruefer(ich, true);
     } else if (n.t === "abgelehnt") {
       verlasse(n.text);
+    } else if (n.t === "chat") {
+      zeigeChat(n.name, n.text, n.platz === ich);
+      if (n.platz !== ich) A.klack();
     } else if (n.t === "los") {
       starte(n);
     } else if (n.t === "nachholen") {
@@ -617,7 +670,7 @@
   });
   $("bStart").addEventListener("click", () => {
     if (sitze.length < 2) return;
-    $("dLobby").close();
+    schliesseDialoge();
     const los = { t: "los", namen: sitze.map(s => s.name), istKi: sitze.map(s => s.art === "ki"), jule: $("oJuleRaum").checked };
     netz.anAlle(los);
     starte(los);
@@ -661,6 +714,9 @@
   const zeigeProtokoll = () => { if (!$("dProtokoll").open) $("dProtokoll").showModal(); };
   $("bProtokoll").addEventListener("click", zeigeProtokoll);
   $("alarm").addEventListener("click", zeigeProtokoll);
+  $("chatSenden").addEventListener("click", chatSenden);
+  // Enter darf den Raum-Dialog nicht schliessen
+  $("chatText").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); chatSenden(); } });
   $("bRegeln").addEventListener("click", () => $("dRegeln").showModal());
   $("bTon").addEventListener("click", () => { $("bTon").textContent = A.tonUm() ? "🔊" : "🔇"; });
   $("bWerfen").addEventListener("click", () => klick("werfen"));

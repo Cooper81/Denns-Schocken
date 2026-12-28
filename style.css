@@ -249,3 +249,10 @@ hr { border: 0; height: 1px; margin: 1.1rem 0; background: var(--brand); }
 #pListe { list-style: none; padding: 0; max-height: 55vh; overflow: auto; font: .85rem/1.5 Consolas, monospace; white-space: pre-wrap; }
 #pListe li { border-bottom: 1px solid var(--outline); padding: .2rem 0; }
 #pListe li.schlecht { color: var(--error); }
+
+/* ---------- Chat ---------- */
+#chat { margin-top: .8rem; padding: .6rem .7rem .1rem; border: 1px solid var(--outline); border-radius: 18px; background: var(--glass); text-align: left; }
+#chatListe { list-style: none; margin: 0 0 .5rem; padding: 0; height: 8.5rem; overflow-y: auto; overflow-wrap: anywhere; }
+#chatListe b { color: var(--cyan); }
+#chatListe li.eigen b { color: var(--mint); }
+#dLobby #chatListe { height: 6rem; }
