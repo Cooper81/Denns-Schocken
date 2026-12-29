@@ -17,6 +17,7 @@
   // Spielstand (auf jedem Gerät selbst errechnet)
   let namen = [], istKi = [];
   let partie = null, zug = null, ergebnisse = [], dran = -1;
+  let aufgedeckt = false; // erst am Ende der Runde sieht jeder alles
   let lauf = 0;          // zählt neue Spiele, damit alte Abläufe enden
   let laeuft = false;
   let ich = 0;           // eigener Platz beim Online-Spiel
@@ -53,7 +54,7 @@
   /* ---------- Anzeige ---------- */
 
   const kopie = o => JSON.parse(JSON.stringify(o));
-  const stand = () => kopie({ namen, istKi, partie, ergebnisse, dran, zug, eingabe: eingabeFrei });
+  const stand = () => kopie({ namen, istKi, partie, ergebnisse, dran, zug, aufgedeckt, eingabe: eingabeFrei });
   const zeige = marken => { schliesseDialoge(); A.zeige(stand(), marken); };
 
   /* ---------- Chat ---------- */
@@ -226,10 +227,15 @@
       if (mein !== lauf) throw ABBRUCH;
       R.werfen(zug, () => (augen.shift() - .5) / 6);
     }
-    protokoll(namen[dran] + " · Wurf " + zug.wurf + ": " + zug.augen.join(" "));
+    // Während der Runde steht nur drin, was man sehen darf
+    const eigen = modus !== "lokal" && dran === ich;
+    const raus = zug.augen.filter((a, i) => zug.raus[i]);
+    protokoll(namen[dran] + " · Wurf " + zug.wurf + ": " +
+      (eigen ? zug.augen.join(" ") : raus.length ? "rausgelegt " + raus.join(" ") : "verdeckt"));
     A.wurf(stand(), maske);
     await pause(2150, mein);
-    A.ansage(R.bewerte(zug.augen, optionen).name);
+    const sichtbar = modus === "lokal" ? !istKi[dran] : dran === ich;
+    A.ansage(sichtbar ? R.bewerte(zug.augen, optionen).name : "");
   }
 
   async function spieleZug(spieler, max, mein) {
@@ -245,7 +251,8 @@
         await pause(zug.wurf ? 900 : 700, mein);
         if (!strom.length) {
           const probe = kopie(zug);
-          const aktion = R.kiZug(probe, ergebnisse, optionen);
+          // Der Computer darf die verdeckten Würfe der anderen nicht kennen
+          const aktion = R.kiZug(probe, [], optionen);
           entscheide(spieler, aktion, { raus: probe.raus });
         }
       }
@@ -274,7 +281,7 @@
         await wirf(mein);
       }
     }
-    ergebnisse.push({ spieler, augen: [...zug.augen], wuerfe: zug.wurf, wert: R.bewerte(zug.augen, optionen) });
+    ergebnisse.push({ spieler, augen: [...zug.augen], raus: [...zug.raus], wuerfe: zug.wurf, wert: R.bewerte(zug.augen, optionen) });
     const wuerfe = zug.wurf;
     dran = -1;
     zug = null;
@@ -296,6 +303,7 @@
   async function spielen(mein) {
     for (;;) {
       ergebnisse = [];
+      aufgedeckt = false;
       const folge = R.reihenfolge(partie);
       let max = 3;
       for (let k = 0; k < folge.length; k++) {
@@ -305,6 +313,8 @@
       }
 
       // Erst den alten Stand zeigen, damit die Deckel sichtbar fliegen
+      aufgedeckt = true;
+      for (const x of ergebnisse) protokoll("Aufgedeckt: " + namen[x.spieler] + " " + x.augen.join(" ") + " (" + x.wert.name + ")");
       const vorher = stand();
       const e = R.werteRunde(partie, ergebnisse);
       A.zeige(vorher, e);
@@ -316,7 +326,7 @@
       A.fliege(e.transfers);
       await pause(700 + e.menge * 90, mein);
       zeige(e);
-      await pause(1300, mein);
+      await pause(4000, mein); // Zeit zum Anschauen der aufgedeckten Würfel
 
       if (e.halbVorbei) {
         const welche = partie.haelfte;
@@ -344,6 +354,7 @@
     weck = null;
     zug = null;
     dran = -1;
+    aufgedeckt = false;
     eingabeFrei = null;
     laeuft = false;
     sammel = null;

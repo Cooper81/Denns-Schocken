@@ -76,6 +76,11 @@
   // Darf dieses Gerät gerade handeln?
   const amZug = () => !!S && !!S.zug && S.eingabe !== null && (ich === null || S.eingabe === ich);
 
+  /* Verdeckt wird bis zum Ende der Runde. Offen sind nur rausgelegte Würfel und
+   * die eigenen: online die vom eigenen Platz, an einem PC die von dem Menschen,
+   * der gerade dran ist. */
+  const sieht = i => !!S.aufgedeckt || (ich === null ? i === S.dran && !S.istKi[i] : i === ich);
+
   function zeichneWuerfel() {
     const z = S && S.zug;
     plaetze.forEach((p, i) => {
@@ -83,8 +88,12 @@
       p.platz.classList.toggle("leer", leer);
       p.platz.classList.toggle("raus", !leer && z.raus[i]);
       p.platz.disabled = !(amZug() && z.wurf > 0 && z.wurf < z.max) || (z.muss && !z.raus[i]);
-      p.platz.setAttribute("aria-label", leer ? "Würfel" : "Würfel zeigt " + z.augen[i] + (z.raus[i] ? ", rausgelegt" : ""));
-      if (!leer) dreheWuerfel(i, z.augen[i], false);
+      const offen = !leer && (z.raus[i] || sieht(S.dran));
+      p.platz.classList.toggle("verdeckt", !leer && !offen);
+      p.platz.setAttribute("aria-label", leer ? "Würfel" : !offen ? "verdeckter Würfel"
+        : "Würfel zeigt " + z.augen[i] + (z.raus[i] ? ", rausgelegt" : ""));
+      // Verdeckte Würfel verraten auch über ihre Drehung nichts
+      if (!leer) dreheWuerfel(i, offen ? z.augen[i] : 1, false);
     });
   }
 
@@ -115,8 +124,11 @@
       stapel(chips, p.chips[i]);
       const zeile = element("div", "wurfzeile");
       if (erg) {
-        [...erg.augen].sort((a, b) => b - a).forEach(a => zeile.append(element("span", "mini", a)));
-        zeile.append(element("div", "", erg.wert.name + " · " + erg.wuerfe + (erg.wuerfe === 1 ? " Wurf" : " Würfe")));
+        const offen = !!s.aufgedeckt || i === ich;
+        const bekannt = erg.augen.filter((a, k) => offen || erg.raus[k]).sort((a, b) => b - a);
+        bekannt.forEach(a => zeile.append(element("span", "mini", a)));
+        for (let k = bekannt.length; k < 3; k++) zeile.append(element("span", "mini zu", "?"));
+        zeile.append(element("div", "", (offen ? erg.wert.name : "verdeckt") + " · " + erg.wuerfe + (erg.wuerfe === 1 ? " Wurf" : " Würfe")));
       } else if (!p.teilnehmer.includes(i)) {
         zeile.textContent = "nicht im Finale";
       } else if (!aktive.includes(i)) {
@@ -155,7 +167,7 @@
     await warte(750);
     if (nr !== anim) return;
     becher.classList.remove("schuettelt", "da");
-    wirft.forEach((w, i) => { if (w) dreheWuerfel(i, s.zug.augen[i], true); });
+    wirft.forEach((w, i) => { if (w) dreheWuerfel(i, sieht(s.dran) ? s.zug.augen[i] : 1, true); });
     zeichneWuerfel();
     await warte(950);
     if (nr !== anim) return;
