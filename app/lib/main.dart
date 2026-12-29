@@ -55,7 +55,15 @@ class _GamePageState extends State<GamePage> {
             _loading = true;
             _failed = false;
           }),
-          onPageFinished: (_) => setState(() => _loading = false),
+          onPageFinished: (_) {
+            // In der App gibt es keinen Protokoll-Knopf, im Browser schon.
+            unawaited(
+              _web.runJavaScript(
+                "document.getElementById('bProtokoll').hidden = true",
+              ),
+            );
+            setState(() => _loading = false);
+          },
           onWebResourceError: (error) {
             if (error.isForMainFrame ?? false) setState(() => _failed = true);
           },

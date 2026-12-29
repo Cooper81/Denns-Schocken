@@ -127,8 +127,8 @@
       const zeile = element("div", "wurfzeile");
       if (erg) {
         const offen = !!s.aufgedeckt || i === ich;
-        // Schock (Einsen links) und Straße stehen aufsteigend, alles andere absteigend.
-        const auf = offen && (erg.wert.typ.startsWith("schock") || erg.wert.typ === "strasse");
+        // Schock (Einsen links), Straße und Jule (1 2 4) stehen aufsteigend, alles andere absteigend.
+        const auf = offen && (erg.wert.typ.startsWith("schock") || erg.wert.typ === "strasse" || erg.wert.typ === "jule");
         const bekannt = erg.augen.filter((a, k) => offen || erg.raus[k]).sort((a, b) => (auf ? a - b : b - a));
         bekannt.forEach(a => zeile.append(element("span", "mini", a)));
         for (let k = bekannt.length; k < 3; k++) zeile.append(element("span", "mini zu", "?"));
