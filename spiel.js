@@ -290,8 +290,8 @@
   }
 
   /* Meldung für alle; weiter geht es mit dem Knopf des Gastgebers. */
-  async function meldung(titel, text, knopf, mein) {
-    zeigeMeldung({ titel, text, knopf });
+  async function meldung(titel, text, knopf, mein, ende) {
+    zeigeMeldung({ titel, text, knopf, ende });
     let n;
     do {
       n = await naechstes(mein);
@@ -334,7 +334,7 @@
         A.konfetti();
         if (spielVerlierer !== null) {
           await meldung("🍺 " + namen[spielVerlierer] + " hat verloren!",
-            "Die Runde geht auf " + namen[spielVerlierer] + ".", "Neues Spiel", mein);
+            "Die Runde geht auf " + namen[spielVerlierer] + ".", "Neues Spiel", mein, true);
           zurueck();
           return;
         }
@@ -392,6 +392,7 @@
     $("mTitel").textContent = n.titel;
     $("mText").textContent = n.text;
     $("mKnopf").textContent = n.knopf;
+    $("mEnde").hidden = !n.ende; // nur wenn das ganze Spiel aus ist
     $("mKnopf").hidden = modus === "gast";
     $("mWarte").hidden = modus !== "gast";
     oeffne("dMeldung");
@@ -407,7 +408,7 @@
     if (modus === "gast") return A.info("Warte auf den Gastgeber …");
     beende();
     if (modus === "gastgeber") {
-      sitze = sitze.filter(s => s.art === "ki" || s.leitung || s === sitze[0]);
+      sitze = sitze.filter(s => s.leitung || (s.art === "ki" && !s.weg) || s === sitze[0]);
       zeigeLobby();
     } else zeigeStart();
   }
@@ -705,6 +706,12 @@
     $("dMeldung").close();
     if (modus === "gastgeber") verteile({ t: "weiter" });
     else rein({ t: "weiter" });
+  });
+
+  // Beendet das Spiel: Raum verlassen, zurück zum Startbildschirm
+  $("mEnde").addEventListener("click", () => {
+    $("dMeldung").close();
+    verlasse();
   });
 
   // Zweiter Klick bestätigt, damit niemand aus Versehen das Spiel abbricht
