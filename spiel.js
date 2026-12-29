@@ -426,6 +426,8 @@
 
   /* ---------- Raum (Lobby) ---------- */
 
+  const PLAETZE = 6;
+
   const sauber = (name, ersatz) => String(name || "").replace(/\s+/g, " ").trim().slice(0, 14) || ersatz;
 
   function freierName(name) {
@@ -438,7 +440,7 @@
     const gastgeberIstHier = modus === "gastgeber";
     $("lCode").textContent = raum;
     $("lListe").textContent = "";
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < PLAETZE; i++) {
       const s = liste[i];
       const zeile = element("li", s ? "" : "frei",
         s ? (s.art === "ki" ? "🤖 " : "👤 ") + s.name + (i === ichBin ? " (du)" : "") + (i === 0 ? " · Gastgeber" : "") : "frei");
@@ -461,7 +463,7 @@
       const el = id === "lJule" ? $("oJuleRaum").parentElement : $(id);
       el.hidden = !gastgeberIstHier;
     });
-    $("bKi").disabled = liste.length >= 4;
+    $("bKi").disabled = liste.length >= PLAETZE;
     $("bStart").disabled = liste.length < 2;
     $("lHinweis").textContent = gastgeberIstHier
       ? "Schick den anderen den Link oder den Code. Lass diese Seite offen, sie ist der Spielleiter."
@@ -534,7 +536,7 @@
       if (alt.leitung) alt.leitung.schliesse();
       alt.leitung = leitung;
     } else {
-      if (sitze.length >= 4) return ablehnen(leitung, "Der Raum ist voll.");
+      if (sitze.length >= PLAETZE) return ablehnen(leitung, "Der Raum ist voll.");
       sitze.push({ name: freierName(name), art: "mensch", id, leitung });
     }
     zeigeLobby();
@@ -641,7 +643,7 @@
     try { localStorage.setItem("schockenName", name); } catch (e) { /* ohne Speicher geht es auch */ }
   }
 
-  const lokalSitze = ["mensch", "mensch", "aus", "aus"].map((art, i) => {
+  const lokalSitze = Array.from({ length: PLAETZE }, (_, i) => (i < 2 ? "mensch" : "aus")).map((art, i) => {
     const zeile = element("div", "sitz");
     const name = element("input");
     name.value = "Spieler " + (i + 1);
@@ -676,7 +678,7 @@
   $("oCode").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); trittBei(); } });
 
   $("bKi").addEventListener("click", () => {
-    if (sitze.length < 4) sitze.push({ name: freierName("Computer"), art: "ki" });
+    if (sitze.length < PLAETZE) sitze.push({ name: freierName("Computer"), art: "ki" });
     zeigeLobby();
   });
   $("bStart").addEventListener("click", () => {

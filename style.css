@@ -52,6 +52,8 @@ button:disabled { opacity: .35; cursor: default; }
 button.klein { padding: .4em 1em; font-size: .85rem; }
 
 /* ---------- Kopfzeile ---------- */
+.marke { margin: -.4rem -1rem -.4rem 0; }
+.startlogo { display: block; margin: -.5rem auto .5rem; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: .8rem 1rem; }
 h1 { margin: 0; font-size: 1.35rem; font-weight: 900; letter-spacing: .09em; color: #fff; }
 h1 span {
@@ -232,6 +234,17 @@ td, th { text-align: left; padding: .2rem .8rem .2rem 0; border-bottom: 1px soli
   :root { --w: 62px; }
   #spieler { grid-template-columns: 1fr 1fr; }
   #knoepfe button { padding: .65em 1.1em; }
+}
+
+/* ---------- 5 und 6 Spieler ---------- */
+#spieler.viele { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 520px) {
+  #spieler.viele { gap: .3rem; font-size: .72rem; }
+  #spieler.viele .karte { padding: .35rem; min-width: 0; overflow: hidden; }
+  #spieler.viele .name { flex-direction: column; align-items: flex-start; gap: 0; }
+  #spieler.viele .name span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #spieler.viele .deckel { width: 10px; height: 10px; margin-right: -6px; border-width: 2px; }
+  #spieler.viele .mini { width: 1.5em; height: 1.5em; line-height: 1.5em; margin-right: 1px; }
 }
 
 /* ---------- Online-Raum ---------- */

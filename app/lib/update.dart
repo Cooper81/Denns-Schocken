@@ -181,6 +181,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    icon: Image.asset('assets/logo.png', height: 96),
     title: Text('Version ${widget.update.version} ist da'),
     content: _progress != null
         ? LinearProgressIndicator(value: _progress)

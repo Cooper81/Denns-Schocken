@@ -89,7 +89,8 @@
       p.platz.classList.toggle("raus", !leer && z.raus[i]);
       p.platz.disabled = !(amZug() && z.wurf > 0 && z.wurf < z.max) || (z.muss && !z.raus[i]);
       const offen = !leer && (z.raus[i] || sieht(S.dran));
-      p.platz.classList.toggle("verdeckt", !leer && !offen);
+      // Beim Ausblenden bleibt die Abdeckung, sonst blitzt die Ersatz-Eins auf
+      if (!leer) p.platz.classList.toggle("verdeckt", !offen);
       p.platz.setAttribute("aria-label", leer ? "Würfel" : !offen ? "verdeckter Würfel"
         : "Würfel zeigt " + z.augen[i] + (z.raus[i] ? ", rausgelegt" : ""));
       // Verdeckte Würfel verraten auch über ihre Drehung nichts
@@ -107,6 +108,7 @@
   function zeichne(s, marken) {
     const p = s.partie, aktive = R.reihenfolge(p);
     $("spieler").textContent = "";
+    $("spieler").classList.toggle("viele", s.namen.length > 4);
     s.namen.forEach((name, i) => {
       const karte = element("div", "karte");
       karte.id = "karte" + i;
@@ -125,7 +127,9 @@
       const zeile = element("div", "wurfzeile");
       if (erg) {
         const offen = !!s.aufgedeckt || i === ich;
-        const bekannt = erg.augen.filter((a, k) => offen || erg.raus[k]).sort((a, b) => b - a);
+        // Schock (Einsen links) und Straße stehen aufsteigend, alles andere absteigend.
+        const auf = offen && (erg.wert.typ.startsWith("schock") || erg.wert.typ === "strasse");
+        const bekannt = erg.augen.filter((a, k) => offen || erg.raus[k]).sort((a, b) => (auf ? a - b : b - a));
         bekannt.forEach(a => zeile.append(element("span", "mini", a)));
         for (let k = bekannt.length; k < 3; k++) zeile.append(element("span", "mini zu", "?"));
         zeile.append(element("div", "", (offen ? erg.wert.name : "verdeckt") + " · " + erg.wuerfe + (erg.wuerfe === 1 ? " Wurf" : " Würfe")));

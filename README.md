@@ -1,6 +1,10 @@
+<p align="center"><img src="bilder/logo-dunkel.png" alt="Denn's Schocken" width="320"></p>
+
+[Spielen](https://cooper81.github.io/Denns-Schocken/) · [Projektseite](https://cooper81.github.io/Denns-Schocken/info/) · [Android-App](https://github.com/Cooper81/Denns-Schocken/releases/latest)
+
 # Denn's Schocken
 
-Das Knobelspiel Schocken im Browser, für 2 bis 4 Spieler, an einem PC oder übers Internet.
+Das Knobelspiel Schocken im Browser, für 2 bis 6 Spieler, an einem PC oder übers Internet.
 
 **Spielen:** https://cooper81.github.io/Denns-Schocken/
 

@@ -118,7 +118,17 @@ class _GamePageState extends State<GamePage> {
             : Stack(
                 children: [
                   WebViewWidget(controller: _web),
-                  if (_loading) const Center(child: CircularProgressIndicator()),
+                  if (_loading)
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset('assets/logo.png', width: 240),
+                          const SizedBox(height: 24),
+                          const CircularProgressIndicator(),
+                        ],
+                      ),
+                    ),
                 ],
               ),
       ),

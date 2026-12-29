@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Denn's Schocken – Knobeln im Browser und auf Android</title>
+<meta name="description" content="Schocken mit bis zu 6 Spielern übers Internet: im Browser oder mit der Android-App.">
+<meta property="og:title" content="Denn's Schocken">
+<meta property="og:image" content="https://cooper81.github.io/Denns-Schocken/bilder/logo-dunkel.png">
+<link rel="icon" type="image/png" href="../bilder/favicon.png">
+<style>
+  :root{--bg:#05060d;--glass:rgba(24,26,43,.7);--line:rgba(255,255,255,.12);--text:#f5f6fd;--muted:#a3a7cb;--cyan:#22d3ee}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 0% 100%,#0b2e36 0,transparent 55%),radial-gradient(ellipse at 100% 0%,#261b4b 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--cyan)}
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px}
+  .hero{text-align:center;padding:32px 0}
+  .hero img{width:min(340px,85vw);height:auto}
+  h1{position:absolute;left:-9999px}
+  .lead{color:var(--muted);font-size:18px;max-width:600px;margin:0 auto 26px}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .btn{padding:12px 26px;border-radius:999px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(90deg,#0e9db5,#7c4deb,#d6337f)}
+  .btn.ghost{background:var(--glass);border:1px solid var(--line)}
+  .spalten{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;justify-content:center;padding:24px 0}
+  .shot{width:min(270px,80vw);height:auto;border:1px solid var(--line);border-radius:24px}
+  .karte{flex:1 1 320px;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:24px}
+  h2{margin:0 0 10px;font-size:22px}
+  li{margin-bottom:6px;color:var(--muted)}
+  footer{border-top:1px solid var(--line);margin-top:24px;padding:24px 0 40px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img src="../bilder/logo.png" alt="Logo von Denn's Schocken" width="640" height="640">
+    <h1>Denn's Schocken</h1>
+    <p class="lead">Der Knobel-Klassiker für bis zu sechs Spieler. Jeder an seinem eigenen Gerät, im Browser oder mit der Android-App.</p>
+    <div class="btns">
+      <a class="btn" href="../">Im Browser spielen</a>
+      <a class="btn ghost" href="https://github.com/Cooper81/Denns-Schocken/releases/latest">Android-App laden</a>
+      <a class="btn ghost" href="https://github.com/Cooper81/Denns-Schocken">GitHub</a>
+    </div>
+  </div>
+  <div class="spalten">
+    <img class="shot" src="../bilder/app.jpg" alt="Die Android-App beim Würfeln" width="540" height="978">
+    <div class="karte">
+      <h2>Das kann es</h2>
+      <ul>
+        <li>Online spielen mit Raumcode, auch gemischt zwischen Browser und App</li>
+        <li>Gewürfelt wird verdeckt, am Rundenende wird aufgedeckt</li>
+        <li>Faire Würfel: Kein Mitspieler kann Zahlen vorgeben</li>
+        <li>Chat, Wurfprotokoll, Computergegner</li>
+        <li>Zwei Hälften und Finale</li>
+        <li>Die App aktualisiert sich selbst</li>
+      </ul>
+      <h2>App installieren</h2>
+      <ul>
+        <li>Auf dem Handy die Datei mit <b>arm64-v8a</b> laden (ältere Geräte: armeabi-v7a)</li>
+        <li>Öffnen und Android erlauben, aus dieser Quelle zu installieren</li>
+      </ul>
+    </div>
+  </div>
+  <footer>© 2026 Cooper81 · <a href="https://cooper81.github.io/">Alle Apps</a></footer>
+</div>
+</body>
+</html>
