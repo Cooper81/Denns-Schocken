@@ -37,7 +37,7 @@
     <p class="lead">Der Knobel-Klassiker für bis zu sechs Spieler. Jeder an seinem eigenen Gerät, im Browser oder mit der Android-App.</p>
     <div class="btns">
       <a class="btn" href="../">Im Browser spielen</a>
-      <a class="btn ghost" href="https://github.com/Cooper81/Denns-Schocken/releases/latest">Android-App laden</a>
+      <a class="btn ghost" id="apk" href="https://github.com/Cooper81/Denns-Schocken/releases/latest">Android-App laden</a>
       <a class="btn ghost" href="https://github.com/Cooper81/Denns-Schocken">GitHub</a>
     </div>
   </div>
@@ -55,12 +55,28 @@
       </ul>
       <h2>App installieren</h2>
       <ul>
-        <li>Auf dem Handy die Datei mit <b>arm64-v8a</b> laden (ältere Geräte: armeabi-v7a)</li>
+        <li>„Android-App laden“ holt die neueste Version für dein Handy (<a href="https://github.com/Cooper81/Denns-Schocken/releases/latest">alle Dateien</a>)</li>
         <li>Öffnen und Android erlauben, aus dieser Quelle zu installieren</li>
       </ul>
     </div>
   </div>
   <footer>© 2026 Cooper81 · <a href="https://cooper81.github.io/">Alle Apps</a></footer>
 </div>
+<script>
+// Der Knopf lädt direkt die neueste APK. Klappt die Abfrage nicht, führt er zur Release-Seite.
+(async () => {
+  try {
+    const antwort = await fetch("https://api.github.com/repos/Cooper81/Denns-Schocken/releases/latest");
+    const release = await antwort.json();
+    // Fast alle Handys sind 64 Bit, nur alte brauchen die 32-Bit-Datei
+    const geraet = navigator.userAgentData
+      ? await navigator.userAgentData.getHighEntropyValues(["bitness"]) : {};
+    const alt = geraet.bitness === "32" || /armv7/i.test(navigator.userAgent);
+    const ende = alt ? "-android-armeabi-v7a.apk" : "-android-arm64-v8a.apk";
+    const datei = release.assets.find(a => a.name.endsWith(ende));
+    if (datei) document.getElementById("apk").href = datei.browser_download_url;
+  } catch (e) { /* Link zur Release-Seite bleibt */ }
+})();
+</script>
 </body>
 </html>
