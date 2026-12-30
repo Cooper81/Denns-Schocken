@@ -6,7 +6,7 @@
 
   function bewerte(augen, opt) {
     const [a, b, c] = [...augen].sort((x, y) => y - x);
-    const jule = !opt || (opt.jule !== false && opt.amStueck !== false);
+    const jule = !opt || opt.jule !== false || opt.amStueck === true;
 
     if (a === 1) return { typ: "schockaus", name: "Schock aus!", rang: [6, 0], deckel: DECKEL };
     if (b === 1) return { typ: "schock", name: "Schock " + a, rang: [4, a], deckel: a };
@@ -22,7 +22,7 @@
 
   /* ---------- ein Zug ---------- */
 
-  /* Die Jule zählt nur, wenn alle drei Würfel zusammen gefallen sind. */
+  /* Fallen alle drei Würfel zusammen, zählt die Jule immer. Gesammelt nur mit Häkchen (opt.jule). */
   const wertung = (z, opt) => bewerte(z.augen, { ...opt, amStueck: z.frisch.every(f => f) });
 
   function neuerZug(max) {

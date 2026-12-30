@@ -18,8 +18,10 @@
   for (let i = 1; i < folge.length; i++) ist(R.vergleiche(w(folge[i-1]), w(folge[i])) > 0, "Rang " + folge[i-1] + " > " + folge[i]);
   ist(w([4,2,1], {jule:false}).typ === "haus", "ohne Jule");
   const wurf = frisch => R.wertung({ augen: [4, 2, 1], frisch }, { jule: true }).typ;
-  ist(wurf([true, true, true]) === "jule", "Jule in einem Wurf");
-  ist(wurf([false, true, true]) === "haus", "gesammelte 421 ist keine Jule");
+  ist(wurf([false, true, true]) === "jule", "mit Häkchen darf man die Jule sammeln");
+  const ohne = frisch => R.wertung({ augen: [4, 2, 1], frisch }, { jule: false }).typ;
+  ist(ohne([true, true, true]) === "jule", "ohne Häkchen: Jule aus einem Wurf");
+  ist(ohne([false, true, true]) === "haus", "ohne Häkchen: gesammelt ist es ein 421");
   ist(w([1,5,1]).deckel === 5, "Schock 5 = 5 Deckel");
 
   // Sechsen drehen
