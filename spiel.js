@@ -460,7 +460,7 @@
       }
       $("lListe").appendChild(zeile);
     }
-    ["bKi", "bStart", "lJule", "bLink"].forEach(id => {
+    ["bKi", "bStart", "lJule", "bLink", "bCode"].forEach(id => {
       const el = id === "lJule" ? $("oJuleRaum").parentElement : $(id);
       el.hidden = !gastgeberIstHier;
     });
@@ -691,16 +691,18 @@
     losnachricht = los;
   });
   $("bVerlassen").addEventListener("click", () => verlasse());
-  $("bLink").addEventListener("click", async () => {
-    const link = location.origin + location.pathname + "?raum=" + raum;
+  async function kopiere(knopf, text) {
+    const beschriftung = knopf.id === "bCode" ? "Code kopieren" : "Link kopieren";
     try {
-      await navigator.clipboard.writeText(link);
-      $("bLink").textContent = "Kopiert ✔";
+      await navigator.clipboard.writeText(text);
+      knopf.textContent = "Kopiert ✔";
     } catch (e) {
-      $("lHinweis").textContent = link;
+      $("lHinweis").textContent = text; // dann eben zum Abschreiben
     }
-    setTimeout(() => { $("bLink").textContent = "Link kopieren"; }, 2000);
-  });
+    setTimeout(() => { knopf.textContent = beschriftung; }, 2000);
+  }
+  $("bLink").addEventListener("click", () => kopiere($("bLink"), location.origin + location.pathname + "?raum=" + raum));
+  $("bCode").addEventListener("click", () => kopiere($("bCode"), raum));
 
   $("mKnopf").addEventListener("click", () => {
     $("dMeldung").close();
