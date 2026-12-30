@@ -28,6 +28,7 @@
       raus: [false, false, false],
       frisch: [false, false, false], // im letzten Wurf gefallen
       muss: false,                   // nach dem Sechsen-Drehen muss geworfen werden
+      pflicht: -1,                   // die übrige Sechs, die dann zurück in den Becher muss
       wurf: 0,
       max: max
     };
@@ -45,6 +46,7 @@
       if (z.frisch[i]) z.augen[i] = 1 + Math.floor(rnd() * 6);
     }
     z.muss = false;
+    z.pflicht = -1;
     z.wurf++;
   }
 
@@ -59,6 +61,7 @@
     z.raus[letzter] = false;
     z.frisch = [false, false, false];
     z.muss = true;
+    z.pflicht = letzter;
   }
 
   /* ---------- Computergegner ---------- */
@@ -67,7 +70,11 @@
   function kiZug(z, bisher, opt) {
     if (z.wurf === 0) return "werfen";
     if (kannDrehen(z)) return "drehen";
-    if (z.muss) return "werfen";
+    if (z.muss) {
+      // Vorhandene Einsen bleiben liegen, auch wenn sie erst nach dem Drehen rausgelegt werden
+      z.raus = z.augen.map((a, i) => i !== z.pflicht && (z.raus[i] || a === 1));
+      return "werfen";
+    }
     if (z.wurf >= z.max) return "fertig";
 
     const w = bewerte(z.augen, opt);

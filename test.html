@@ -25,6 +25,12 @@
   ist(R.kannDrehen(z), "3 Sechsen drehbar");
   R.drehen(z);
   ist(z.augen.filter(a => a === 1).length === 2 && z.muss && !R.kannFertig(z) && R.kannWerfen(z), "nach dem Drehen");
+  z = R.neuerZug(3);
+  z.augen = [6, 6, 1]; z.frisch = [true, true, true]; z.wurf = 1;
+  R.drehen(z);
+  ist(z.pflicht === 1 && z.augen[0] === 1 && !z.raus[2], "Pflichtwürfel nach 6-6-1");
+  R.kiZug(z, [], {});
+  ist(z.raus[0] && !z.raus[1] && z.raus[2], "Computer behält die Eins nach dem Drehen");
   z = R.neuerZug(1);
   R.werfen(z, () => .99);
   ist(!R.kannDrehen(z), "im letzten Wurf nicht drehen");

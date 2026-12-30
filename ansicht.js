@@ -87,7 +87,7 @@
       const leer = !z || z.wurf === 0;
       p.platz.classList.toggle("leer", leer);
       p.platz.classList.toggle("raus", !leer && z.raus[i]);
-      p.platz.disabled = !(amZug() && z.wurf > 0 && z.wurf < z.max) || (z.muss && !z.raus[i]);
+      p.platz.disabled = !(amZug() && z.wurf > 0 && z.wurf < z.max) || (z.muss && i === z.pflicht);
       const offen = !leer && (z.raus[i] || sieht(S.dran));
       // Beim Ausblenden bleibt die Abdeckung, sonst blitzt die Ersatz-Eins auf
       if (!leer) p.platz.classList.toggle("verdeckt", !offen);

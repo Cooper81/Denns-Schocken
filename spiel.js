@@ -203,7 +203,7 @@
   }
 
   function darfHalten(i) {
-    return [0, 1, 2].includes(i) && zug.wurf > 0 && zug.wurf < zug.max && !(zug.muss && !zug.raus[i]);
+    return [0, 1, 2].includes(i) && zug.wurf > 0 && zug.wurf < zug.max && !(zug.muss && i === zug.pflicht);
   }
 
   /* Die Augen eines Wurfs: immer selbst errechnet. */
@@ -460,9 +460,8 @@
       }
       $("lListe").appendChild(zeile);
     }
-    ["bKi", "bStart", "lJule", "bLink", "bCode"].forEach(id => {
-      const el = id === "lJule" ? $("oJuleRaum").parentElement : $(id);
-      el.hidden = !gastgeberIstHier;
+    ["bKi", "bStart", "bLink", "bCode"].forEach(id => {
+      $(id).hidden = !gastgeberIstHier;
     });
     $("bKi").disabled = liste.length >= PLAETZE;
     $("bStart").disabled = liste.length < 2;
@@ -671,7 +670,7 @@
     starte({
       namen: mit.map((s, i) => sauber(s.name.value, "Spieler " + (i + 1))),
       istKi: mit.map(s => s.wahl.value === "ki"),
-      jule: $("oJule").checked
+      jule: true
     });
   });
   $("bRaum").addEventListener("click", eroeffne);
@@ -685,7 +684,7 @@
   $("bStart").addEventListener("click", () => {
     if (sitze.length < 2) return;
     schliesseDialoge();
-    const los = { t: "los", namen: sitze.map(s => s.name), istKi: sitze.map(s => s.art === "ki"), jule: $("oJuleRaum").checked };
+    const los = { t: "los", namen: sitze.map(s => s.name), istKi: sitze.map(s => s.art === "ki"), jule: true };
     netz.anAlle(los);
     starte(los);
     losnachricht = los;

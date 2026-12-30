@@ -214,7 +214,6 @@ dialog h2 { margin-top: 0; font-weight: 800; }
 }
 .sitz input { flex: 1; min-width: 0; }
 .sitz input:focus, .sitz select:focus { outline: 2px solid var(--cyan); }
-.haken { display: block; margin: .8rem 0; }
 input[type="checkbox"] { accent-color: var(--mint); }
 #startFehler { color: var(--error); min-height: 1.2em; margin: .3rem 0; }
 td, th { text-align: left; padding: .2rem .8rem .2rem 0; border-bottom: 1px solid var(--outline); }
