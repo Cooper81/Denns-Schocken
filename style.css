@@ -275,6 +275,8 @@ hr { border: 0; height: 1px; margin: 1.1rem 0; background: var(--brand); }
 .platz.verdeckt .seite::after { content: "?"; grid-area: 1 / 1 / 4 / 4; place-self: center; font-size: calc(var(--w) * .5); font-weight: 900; color: #fff; }
 .mini.zu { background: linear-gradient(145deg, #155e73, #3b3589); color: #fff; }
 
+.haken { display: block; margin: .8rem 0; }
+
 /* Raum: Knöpfe füllen die Breite, auch auf schmalen Handys */
 #dLobby .reihe button { flex: 1 1 40%; padding-inline: .6em; white-space: nowrap; }
 #dLobby #lChat + .reihe { margin-top: .8rem; }

@@ -6,7 +6,7 @@
 
   function bewerte(augen, opt) {
     const [a, b, c] = [...augen].sort((x, y) => y - x);
-    const jule = !opt || opt.jule !== false;
+    const jule = !opt || (opt.jule !== false && opt.amStueck !== false);
 
     if (a === 1) return { typ: "schockaus", name: "Schock aus!", rang: [6, 0], deckel: DECKEL };
     if (b === 1) return { typ: "schock", name: "Schock " + a, rang: [4, a], deckel: a };
@@ -21,6 +21,9 @@
   }
 
   /* ---------- ein Zug ---------- */
+
+  /* Die Jule zählt nur, wenn alle drei Würfel zusammen gefallen sind. */
+  const wertung = (z, opt) => bewerte(z.augen, { ...opt, amStueck: z.frisch.every(f => f) });
 
   function neuerZug(max) {
     return {
@@ -77,7 +80,7 @@
     }
     if (z.wurf >= z.max) return "fertig";
 
-    const w = bewerte(z.augen, opt);
+    const w = wertung(z, opt);
     const einsen = z.augen.filter(a => a === 1).length;
 
     if (w.typ === "schockaus" || w.typ === "jule") return "fertig";
@@ -173,7 +176,7 @@
   }
 
   global.Regeln = {
-    DECKEL, bewerte, vergleiche,
+    DECKEL, bewerte, wertung, vergleiche,
     neuerZug, werfen, drehen, kannWerfen, kannFertig, kannDrehen, kiZug,
     neuePartie, reihenfolge, werteRunde, naechsteHaelfte
   };

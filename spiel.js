@@ -235,7 +235,7 @@
     A.wurf(stand(), maske);
     await pause(2150, mein);
     const sichtbar = modus === "lokal" ? !istKi[dran] : dran === ich;
-    A.ansage(sichtbar ? R.bewerte(zug.augen, optionen).name : "");
+    A.ansage(sichtbar ? R.wertung(zug, optionen).name : "");
   }
 
   async function spieleZug(spieler, max, mein) {
@@ -281,7 +281,7 @@
         await wirf(mein);
       }
     }
-    ergebnisse.push({ spieler, augen: [...zug.augen], raus: [...zug.raus], wuerfe: zug.wurf, wert: R.bewerte(zug.augen, optionen) });
+    ergebnisse.push({ spieler, augen: [...zug.augen], raus: [...zug.raus], wuerfe: zug.wurf, wert: R.wertung(zug, optionen) });
     const wuerfe = zug.wurf;
     dran = -1;
     zug = null;
@@ -468,8 +468,9 @@
       }
       $("lListe").appendChild(zeile);
     }
-    ["bKi", "bStart", "bLink", "bCode"].forEach(id => {
-      $(id).hidden = !gastgeberIstHier;
+    ["bKi", "bStart", "lJule", "bLink", "bCode"].forEach(id => {
+      const el = id === "lJule" ? $("oJuleRaum").parentElement : $(id);
+      el.hidden = !gastgeberIstHier;
     });
     $("bKi").disabled = liste.length >= PLAETZE;
     $("bStart").disabled = liste.length < 2;
@@ -684,7 +685,7 @@
     starte({
       namen,
       istKi: mit.map(s => s.wahl.value === "ki"),
-      jule: true
+      jule: $("oJule").checked
     });
   });
   $("bRaum").addEventListener("click", eroeffne);
@@ -698,7 +699,7 @@
   $("bStart").addEventListener("click", () => {
     if (sitze.length < 2) return;
     schliesseDialoge();
-    const los = { t: "los", namen: sitze.map(s => s.name), istKi: sitze.map(s => s.art === "ki"), jule: true };
+    const los = { t: "los", namen: sitze.map(s => s.name), istKi: sitze.map(s => s.art === "ki"), jule: $("oJuleRaum").checked };
     netz.anAlle(los);
     starte(los);
     losnachricht = los;

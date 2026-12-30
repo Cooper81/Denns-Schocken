@@ -17,6 +17,9 @@
   const folge = [[1,1,1],[4,2,1],[6,1,1],[1,1,2],[6,6,6],[2,2,2],[4,5,6],[1,2,3],[6,6,5],[2,2,1]];
   for (let i = 1; i < folge.length; i++) ist(R.vergleiche(w(folge[i-1]), w(folge[i])) > 0, "Rang " + folge[i-1] + " > " + folge[i]);
   ist(w([4,2,1], {jule:false}).typ === "haus", "ohne Jule");
+  const wurf = frisch => R.wertung({ augen: [4, 2, 1], frisch }, { jule: true }).typ;
+  ist(wurf([true, true, true]) === "jule", "Jule in einem Wurf");
+  ist(wurf([false, true, true]) === "haus", "gesammelte 421 ist keine Jule");
   ist(w([1,5,1]).deckel === 5, "Schock 5 = 5 Deckel");
 
   // Sechsen drehen
