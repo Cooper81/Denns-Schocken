@@ -437,6 +437,14 @@
     return n;
   }
 
+  const BOTS = ["Kalle", "Uschi", "Bruno", "Frieda", "Heinz", "Lotte", "Otto", "Trude", "Manni", "Erna", "Kuddel", "Hilde"];
+
+  /* Ein zufälliger Name, den am Tisch noch niemand hat. */
+  function botName(belegt) {
+    const frei = BOTS.filter(n => !belegt.includes(n) && !belegt.includes(n + " (Bot)"));
+    return frei[Math.floor(Math.random() * frei.length)] + " (Bot)";
+  }
+
   function malLobby(liste, ichBin) {
     const gastgeberIstHier = modus === "gastgeber";
     $("lCode").textContent = raum;
@@ -667,8 +675,14 @@
     A.setzeIch(null);
     neuesProtokoll();
     $("dStart").close();
+    // Computer mit unverändertem Platznamen bekommen einen eigenen Namen
+    const namen = mit.map((s, i) => sauber(s.name.value, "Spieler " + (i + 1)));
+    mit.forEach((s, i) => {
+      if (s.wahl.value !== "ki") return;
+      namen[i] = /^Spieler \d$/.test(namen[i]) ? botName(namen) : namen[i] + " (Bot)";
+    });
     starte({
-      namen: mit.map((s, i) => sauber(s.name.value, "Spieler " + (i + 1))),
+      namen,
       istKi: mit.map(s => s.wahl.value === "ki"),
       jule: true
     });
@@ -678,7 +692,7 @@
   $("oCode").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); trittBei(); } });
 
   $("bKi").addEventListener("click", () => {
-    if (sitze.length < PLAETZE) sitze.push({ name: freierName("Computer"), art: "ki" });
+    if (sitze.length < PLAETZE) sitze.push({ name: botName(sitze.map(s => s.name)), art: "ki" });
     zeigeLobby();
   });
   $("bStart").addEventListener("click", () => {
